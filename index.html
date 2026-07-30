@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Skládáme slova</title>
+    <style>
+        /* Celkový vzhled stránky (pozadí, písmo) */
+        body {
+            font-family: 'Comic Sans MS', 'Arial Rounded MT Bold', sans-serif;
+            background-color: #e0f7fa; /* Jemně modrá jako obloha */
+            text-align: center;
+            margin: 0;
+            padding: 20px;
+            user-select: none; /* Zabrání nechtěnému označování textu dětmi */
+        }
+
+        h1 {
+            color: #0277bd;
+            font-size: 40px;
+            margin-bottom: 10px;
+        }
+
+        /* Velká tabule, kde se zobrazuje slovo TATA */
+        #word-display {
+            font-size: 90px;
+            font-weight: bold;
+            min-height: 130px;
+            background-color: white;
+            border: 8px dashed #ffb300; /* Veselý žlutý rámeček */
+            border-radius: 30px;
+            margin: 20px auto;
+            width: 90%;
+            max-width: 800px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            letter-spacing: 15px;
+            color: #333;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+        }
+
+        /* Kontejner pro všechna písmenka */
+        #keyboard {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 15px;
+            max-width: 900px;
+            margin: 30px auto;
+        }
+
+        /* Vzhled jednotlivých tlačítek (kostek) */
+        .key {
+            font-size: 45px;
+            font-family: 'Comic Sans MS', 'Arial Rounded MT Bold', sans-serif;
+            font-weight: bold;
+            width: 80px;
+            height: 80px;
+            border-radius: 20px;
+            border: none;
+            cursor: pointer;
+            color: white;
+            transition: all 0.1s;
+            text-transform: uppercase;
+            /* Efekt 3D tlačítka */
+            box-shadow: 0 10px 0 rgba(0,0,0,0.2);
+        }
+
+        /* Efekt zamáčknutí kostky při kliknutí */
+        .key:active {
+            transform: translateY(10px);
+            box-shadow: 0 0 0 rgba(0,0,0,0.2);
+        }
+
+        /* Velké tlačítko pro smazání slova */
+        #clear-btn {
+            font-size: 35px;
+            margin-top: 20px;
+            padding: 15px 50px;
+            background-color: #ff5252;
+            color: white;
+            border: none;
+            border-radius: 30px;
+            box-shadow: 0 10px 0 #d50000;
+            cursor: pointer;
+            font-weight: bold;
+            font-family: 'Comic Sans MS', sans-serif;
+        }
+
+        #clear-btn:active {
+            transform: translateY(10px);
+            box-shadow: 0 0 0 #d50000;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>Napiš slovo, Beníku! 🎈</h1>
+
+    <!-- Zde se ukáže slovo -->
+    <div id="word-display"></div>
+
+    <!-- Zde se vygenerují písmenka -->
+    <div id="keyboard"></div>
+
+    <!-- Tlačítko pro vymazání tabule -->
+    <button id="clear-btn" onclick="clearWord()">Smazat 🧹</button>
+
+    <script>
+        // Česká abeceda (bez diakritiky, velká písmena)
+        const alphabet = ['A','B','C','D','E','F','G','H','I','J','K','L','M','N','O','P','Q','R','S','T','U','V','W','X','Y','Z'];
+
+        // Veselé barvy pro kostky s písmenky
+        const colors = [
+            "#ff4081", /* Růžová */
+            "#00e676", /* Zelená */
+            "#2979ff", /* Modrá */
+            "#ff9100", /* Oranžová */
+            "#d500f9", /* Fialová */
+            "#00b0ff"  /* Světle modrá */
+        ];
+
+        const keyboard = document.getElementById("keyboard");
+        const display = document.getElementById("word-display");
+        let currentWord = "";
+
+        // Automatické vytvoření tlačítek pro každé písmeno
+        alphabet.forEach((letter, index) => {
+            let btn = document.createElement("button");
+            btn.className = "key";
+            btn.innerText = letter;
+
+            // Přiřazení střídavé barvy každému písmenku
+            btn.style.backgroundColor = colors[index % colors.length];
+
+            // Co se stane po kliknutí na písmeno
+            btn.onclick = () => {
+                // Maximální délka slova, aby se vešlo na obrazovku (např. 12 písmen)
+                if(currentWord.length < 12) {
+                    currentWord += letter;
+                    display.innerText = currentWord;
+                }
+            };
+
+            keyboard.appendChild(btn);
+        });
+
+        // Funkce pro smazání slova (tlačítko s koštětem)
+        function clearWord() {
+            currentWord = "";
+            display.innerText = "";
+        }
+    </script>
+</body>
+</html>
