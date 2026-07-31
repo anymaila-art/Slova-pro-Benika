@@ -73,23 +73,54 @@
             box-shadow: 0 0 0 rgba(0,0,0,0.2);
         }
 
-        /* Velké tlačítko pro smazání slova */
-        #clear-btn {
-            font-size: 35px;
-            margin-top: 20px;
-            padding: 15px 50px;
-            background-color: #ff5252;
+        /* Tlačítka pod klávesnicí */
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            flex-wrap: wrap;
+            margin-top: 25px;
+        }
+
+        .action-btn {
+            font-size: 28px;
+            padding: 12px 30px;
             color: white;
             border: none;
-            border-radius: 30px;
-            box-shadow: 0 10px 0 #d50000;
+            border-radius: 25px;
             cursor: pointer;
             font-weight: bold;
             font-family: 'Comic Sans MS', sans-serif;
+            transition: all 0.1s;
+            box-shadow: 0 8px 0 rgba(0,0,0,0.15);
         }
 
+        .action-btn:active {
+            transform: translateY(8px);
+            box-shadow: 0 0 0 rgba(0,0,0,0.15);
+        }
+
+        #speak-btn {
+            background-color: #00e676;
+            box-shadow: 0 8px 0 #00a152;
+        }
+        #speak-btn:active {
+            box-shadow: 0 0 0 #00a152;
+        }
+
+        #backspace-btn {
+            background-color: #ff9100;
+            box-shadow: 0 8px 0 #c76a00;
+        }
+        #backspace-btn:active {
+            box-shadow: 0 0 0 #c76a00;
+        }
+
+        #clear-btn {
+            background-color: #ff5252;
+            box-shadow: 0 8px 0 #d50000;
+        }
         #clear-btn:active {
-            transform: translateY(10px);
             box-shadow: 0 0 0 #d50000;
         }
     </style>
@@ -104,12 +135,46 @@
     <!-- Zde se vygenerují písmenka -->
     <div id="keyboard"></div>
 
-    <!-- Tlačítko pro vymazání tabule -->
-    <button id="clear-btn" onclick="clearWord()">Smazat 🧹</button>
+    <!-- Ovládací tlačítka pro poslech a mazání -->
+    <div class="controls">
+        <button id="speak-btn" class="action-btn" onclick="speakWord()">Přečíst slovo 🔊</button>
+        <button id="backspace-btn" class="action-btn" onclick="deleteLastLetter()">Umazat ⌫</button>
+        <button id="clear-btn" class="action-btn" onclick="clearWord()">Smazat vše 🧹</button>
+    </div>
 
     <script>
         // Česká abeceda (bez diakritiky, velká písmena)
         const alphabet = ['A','B','C','D','E','F','G','H','I','J','K','L','M','N','O','P','Q','R','S','T','U','V','W','X','Y','Z'];
+
+        // Krátké zvuky (hlásky) pro výuku čtení dětí – ne dlouhé názvy písmen
+        const phonicsMap = {
+            'A': 'a',
+            'B': 'b',
+            'C': 'c',
+            'D': 'd',
+            'E': 'e',
+            'F': 'f',
+            'G': 'g',
+            'H': 'h',
+            'I': 'i',
+            'J': 'j',
+            'K': 'k',
+            'L': 'l',
+            'M': 'm',
+            'N': 'n',
+            'O': 'o',
+            'P': 'p',
+            'Q': 'k',
+            'R': 'r',
+            'S': 's',
+            'T': 't',
+            'U': 'u',
+            'V': 'v',
+            'W': 'v',
+            'X': 'ks',
+            'Y': 'i',
+            'Z': 'z'
+        };
 
         // Veselé barvy pro kostky s písmenky
         const colors = [
@@ -125,6 +190,55 @@
         const display = document.getElementById("word-display");
         let currentWord = "";
 
+        // Vyhledání českého hlasu pro Web Speech API
+        let czechVoice = null;
+
+        function loadVoices() {
+            if ('speechSynthesis' in window) {
+                const voices = window.speechSynthesis.getVoices();
+                czechVoice = voices.find(voice => voice.lang && (voice.lang === 'cs-CZ' || voice.lang.startsWith('cs'))) || null;
+            }
+        }
+
+        if ('speechSynthesis' in window) {
+            loadVoices();
+            if (window.speechSynthesis.onvoiceschanged !== undefined) {
+                window.speechSynthesis.onvoiceschanged = loadVoices;
+            }
+        }
+
+        // Funkce pro vyslovení krátké hlásky (a, b, k...) místo názvu písmena (Á, Bé, Ká)
+        function speakLetter(letter) {
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.cancel(); // Zruší předchozí mluvení pro okamžitou odezvu
+                const soundText = phonicsMap[letter] || letter.toLowerCase();
+                const utterance = new SpeechSynthesisUtterance(soundText);
+                utterance.lang = 'cs-CZ';
+                utterance.rate = 1.0;
+                utterance.pitch = 1.0;
+
+                if (czechVoice) {
+                    utterance.voice = czechVoice;
+                }
+
+                window.speechSynthesis.speak(utterance);
+            }
+        }
+
+        // Funkce pro přečtení celého slova
+        function speakWord() {
+            if (currentWord && 'speechSynthesis' in window) {
+                window.speechSynthesis.cancel();
+                const utterance = new SpeechSynthesisUtterance(currentWord.toLowerCase());
+                utterance.lang = 'cs-CZ';
+                utterance.rate = 0.85; // Mírně pomalejší čtení celého slova
+                if (czechVoice) {
+                    utterance.voice = czechVoice;
+                }
+                window.speechSynthesis.speak(utterance);
+            }
+        }
+
         // Automatické vytvoření tlačítek pro každé písmeno
         alphabet.forEach((letter, index) => {
             let btn = document.createElement("button");
@@ -136,6 +250,8 @@
 
             // Co se stane po kliknutí na písmeno
             btn.onclick = () => {
+                speakLetter(letter);
+
                 // Maximální délka slova, aby se vešlo na obrazovku (např. 12 písmen)
                 if(currentWord.length < 12) {
                     currentWord += letter;
@@ -146,11 +262,36 @@
             keyboard.appendChild(btn);
         });
 
-        // Funkce pro smazání slova (tlačítko s koštětem)
+        // Funkce pro umazání jednoho písmena
+        function deleteLastLetter() {
+            if (currentWord.length > 0) {
+                currentWord = currentWord.slice(0, -1);
+                display.innerText = currentWord;
+            }
+        }
+
+        // Funkce pro smazání celého slova (tlačítko s koštětem)
         function clearWord() {
             currentWord = "";
             display.innerText = "";
         }
+
+        // Podpora pro stisk kláves na fyzické klávesnici
+        document.addEventListener('keydown', (event) => {
+            const key = event.key.toUpperCase();
+            if (alphabet.includes(key)) {
+                const btn = Array.from(document.querySelectorAll('.key')).find(b => b.innerText === key);
+                if (btn) {
+                    btn.click();
+                }
+            } else if (event.key === 'Backspace') {
+                deleteLastLetter();
+            } else if (event.key === 'Delete' || event.key === 'Escape') {
+                clearWord();
+            } else if (event.key === 'Enter') {
+                speakWord();
+            }
+        });
     </script>
 </body>
 </html>
