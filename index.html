@@ -30,7 +30,33 @@
             color: #0277bd;
             font-size: clamp(24px, 6vw, 40px);
             margin-top: 10px;
-            margin-bottom: 15px;
+            margin-bottom: 10px;
+        }
+
+        /* Tlačítko pro zapnutí/vypnutí zvuku */
+        .sound-toggle {
+            font-size: clamp(16px, 3.5vw, 22px);
+            background-color: #4caf50;
+            color: white;
+            border: none;
+            border-radius: 20px;
+            padding: 8px 20px;
+            cursor: pointer;
+            font-weight: bold;
+            font-family: 'Comic Sans MS', sans-serif;
+            margin-bottom: 10px;
+            box-shadow: 0 clamp(3px, 0.8vw, 5px) 0 #2e7d32;
+            transition: transform 0.1s, box-shadow 0.1s, background-color 0.2s;
+        }
+
+        .sound-toggle:active {
+            transform: translateY(clamp(3px, 0.8vw, 5px));
+            box-shadow: 0 0 0 #2e7d32;
+        }
+
+        .sound-toggle.muted {
+            background-color: #757575;
+            box-shadow: 0 clamp(3px, 0.8vw, 5px) 0 #424242;
         }
 
         /* Velká tabule, kde se zobrazuje slovo */
@@ -55,6 +81,7 @@
             overflow: hidden; /* Zaručí, že text nepřeteče ven z okna */
             line-height: 1.2;
             transition: font-size 0.2s ease, letter-spacing 0.2s ease;
+            cursor: pointer;
         }
 
         /* Dynamické zmenšování písma a mezer podle délky textu */
@@ -141,17 +168,6 @@
             transition: transform 0.1s, box-shadow 0.1s;
         }
 
-        /* Tlačítko pro umazání jednoho písmena */
-        #delete-btn {
-            background-color: #ff9800; /* Veselá oranžová */
-            box-shadow: 0 clamp(4px, 1vw, 8px) 0 #e65100;
-        }
-
-        #delete-btn:active {
-            transform: translateY(clamp(4px, 1vw, 8px));
-            box-shadow: 0 0 0 #e65100;
-        }
-
         /* Tlačítko pro vymazání celé tabule */
         #clear-btn {
             background-color: #ff5252; /* Červená */
@@ -161,6 +177,17 @@
         #clear-btn:active {
             transform: translateY(clamp(4px, 1vw, 8px));
             box-shadow: 0 0 0 #d50000;
+        }
+
+        /* Tlačítko pro umazání jednoho písmena */
+        #delete-btn {
+            background-color: #ff9800; /* Veselá oranžová */
+            box-shadow: 0 clamp(4px, 1vw, 8px) 0 #e65100;
+        }
+
+        #delete-btn:active {
+            transform: translateY(clamp(4px, 1vw, 8px));
+            box-shadow: 0 0 0 #e65100;
         }
 
         /* Úpravy pro velmi malé obrazovky */
@@ -183,8 +210,11 @@
 
     <h1>Napiš slovo, Beníku! 🎈</h1>
 
-    <!-- Zde se ukáže slovo -->
-    <div id="word-display"></div>
+    <!-- Tlačítko pro vypnutí / zapnutí ozvučení -->
+    <button id="sound-btn" class="sound-toggle" onclick="toggleSound()">🔊 Zvuk: ZAP</button>
+
+    <!-- Zde se ukáže slovo (kliknutí přečte celé slovo) -->
+    <div id="word-display" onclick="speakWord()" title="Klikni pro přečtení slova"></div>
 
     <!-- Zde se vygenerují písmenka -->
     <div id="keyboard"></div>
@@ -199,6 +229,37 @@
         // Česká abeceda (bez diakritiky, velká písmena)
         const alphabet = ['A','B','C','D','E','F','G','H','I','J','K','L','M','N','O','P','Q','R','S','T','U','V','W','X','Y','Z'];
 
+        // Přesná fonetická výslovnost písmen v češtině pro Web Speech API
+        // Výslovnost pro V ('Vé'), W ('Dvojité vé') a P ('Pé') je jasně definována, aby nezněla jako T ('Té')
+        const letterPronunciations = {
+            'A': 'A',
+            'B': 'Bé',
+            'C': 'Cé',
+            'D': 'Dé',
+            'E': 'E',
+            'F': 'Ef',
+            'G': 'Gé',
+            'H': 'Há',
+            'I': 'I',
+            'J': 'Jé',
+            'K': 'Ká',
+            'L': 'El',
+            'M': 'Em',
+            'N': 'En',
+            'O': 'O',
+            'P': 'Pé',
+            'Q': 'Kvé',
+            'R': 'Er',
+            'S': 'Es',
+            'T': 'Té',
+            'U': 'U',
+            'V': 'Vé',
+            'W': 'Dvojité vé',
+            'X': 'Iks',
+            'Y': 'Ypsilon',
+            'Z': 'Zet'
+        };
+
         // Veselé barvy pro kostky s písmenky
         const colors = [
             "#ff4081", /* Růžová */
@@ -211,7 +272,69 @@
 
         const keyboard = document.getElementById("keyboard");
         const display = document.getElementById("word-display");
+        const soundBtn = document.getElementById("sound-btn");
         let currentWord = "";
+        let soundEnabled = true;
+        let czechVoice = null;
+
+        // Načtení české hlasové syntézy z prohlížeče
+        function loadVoices() {
+            if ('speechSynthesis' in window) {
+                const voices = window.speechSynthesis.getVoices();
+                czechVoice = voices.find(v => v.lang.startsWith('cs') || v.lang.startsWith('CS')) || null;
+            }
+        }
+
+        if ('speechSynthesis' in window) {
+            loadVoices();
+            window.speechSynthesis.onvoiceschanged = loadVoices;
+        }
+
+        // Přepínání ozvučení
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            if (soundEnabled) {
+                soundBtn.innerText = "🔊 Zvuk: ZAP";
+                soundBtn.classList.remove("muted");
+                speakText("Zvuk zapnut");
+            } else {
+                soundBtn.innerText = "🔇 Zvuk: VYP";
+                soundBtn.classList.add("muted");
+                if ('speechSynthesis' in window) {
+                    window.speechSynthesis.cancel();
+                }
+            }
+        }
+
+        // Hlasový výstup textu
+        function speakText(text) {
+            if (!soundEnabled || !('speechSynthesis' in window)) return;
+
+            window.speechSynthesis.cancel(); // Okamžitě zastaví předchozí zvuk pro rychlou odezvu
+
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.lang = 'cs-CZ';
+            if (czechVoice) {
+                utterance.voice = czechVoice;
+            }
+            utterance.rate = 0.85; // Mírně pomalejší srozumitelné tempo pro děti
+            utterance.pitch = 1.0;
+
+            window.speechSynthesis.speak(utterance);
+        }
+
+        // Vyslovení vybraného písmenka
+        function speakLetter(letter) {
+            const phonetic = letterPronunciations[letter] || letter;
+            speakText(phonetic);
+        }
+
+        // Vyslovení celého slova
+        function speakWord() {
+            if (currentWord.length > 0) {
+                speakText(currentWord.toLowerCase());
+            }
+        }
 
         // Funkce pro aktualizaci zobrazení s dynamickým škálováním písma
         function updateDisplay() {
@@ -244,6 +367,7 @@
                 if(currentWord.length < 24) {
                     currentWord += letter;
                     updateDisplay();
+                    speakLetter(letter);
                 }
             };
 
@@ -255,13 +379,17 @@
             if (currentWord.length > 0) {
                 currentWord = currentWord.slice(0, -1);
                 updateDisplay();
+                speakText("Umazáno");
             }
         }
 
         // Funkce pro smazání celého slova (tlačítko Smazat vše 🧹)
         function clearWord() {
-            currentWord = "";
-            updateDisplay();
+            if (currentWord.length > 0) {
+                currentWord = "";
+                updateDisplay();
+                speakText("Smazáno");
+            }
         }
     </script>
 </body>
