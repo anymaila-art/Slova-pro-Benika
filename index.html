@@ -101,17 +101,17 @@
     <!-- Zde se ukáže slovo -->
     <div id="word-display"></div>
 
-    <!-- Zde se vygenerují písmenka -->
+    <!-- Zde se vygenerují písmenka a číslice -->
     <div id="keyboard"></div>
 
     <!-- Tlačítko pro vymazání tabule -->
     <button id="clear-btn" onclick="clearWord()">Smazat 🧹</button>
 
     <script>
-        // Česká abeceda (bez diakritiky, velká písmena)
-        const alphabet = ['A','B','C','D','E','F','G','H','I','J','K','L','M','N','O','P','Q','R','S','T','U','V','W','X','Y','Z'];
+        // Číslice 1-10 a česká abeceda (bez diakritiky, velká písmena)
+        const items = ['1','2','3','4','5','6','7','8','9','10','A','B','C','D','E','F','G','H','I','J','K','L','M','N','O','P','Q','R','S','T','U','V','W','X','Y','Z'];
 
-        // Veselé barvy pro kostky s písmenky
+        // Veselé barvy pro kostky s písmenky a číslicemi
         const colors = [
             "#ff4081", /* Růžová */
             "#00e676", /* Zelená */
@@ -125,20 +125,20 @@
         const display = document.getElementById("word-display");
         let currentWord = "";
 
-        // Automatické vytvoření tlačítek pro každé písmeno
-        alphabet.forEach((letter, index) => {
+        // Automatické vytvoření tlačítek pro každé písmeno nebo číslici
+        items.forEach((item, index) => {
             let btn = document.createElement("button");
             btn.className = "key";
-            btn.innerText = letter;
+            btn.innerText = item;
 
-            // Přiřazení střídavé barvy každému písmenku
+            // Přiřazení střídavé barvy každé kostce
             btn.style.backgroundColor = colors[index % colors.length];
 
-            // Co se stane po kliknutí na písmeno
+            // Co se stane po kliknutí na tlačítko
             btn.onclick = () => {
-                // Maximální délka slova, aby se vešlo na obrazovku (např. 12 písmen)
-                if(currentWord.length < 12) {
-                    currentWord += letter;
+                // Maximální délka slova, aby se vešlo na obrazovku (např. 12 znaků)
+                if (currentWord.length + item.length <= 12) {
+                    currentWord += item;
                     display.innerText = currentWord;
                 }
             };
