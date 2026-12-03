@@ -5,39 +5,104 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Skládáme slova</title>
     <style>
-        /* Celkový vzhled stránky (pozadí, písmo) */
+        /* Nulování okrajů a univerzální box-sizing pro správný výpočet šířky */
+        *, *::before, *::after {
+            box-sizing: border-box;
+        }
+
+        /* Celkový vzhled stránky (pozadí, písmo, přizpůsobení obrazovce) */
         body {
             font-family: 'Comic Sans MS', 'Arial Rounded MT Bold', sans-serif;
             background-color: #e0f7fa; /* Jemně modrá jako obloha */
             text-align: center;
             margin: 0;
-            padding: 20px;
+            padding: 15px 10px;
             user-select: none; /* Zabrání nechtěnému označování textu dětmi */
+            -webkit-tap-highlight-color: transparent;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start;
         }
 
         h1 {
             color: #0277bd;
-            font-size: 40px;
+            font-size: clamp(24px, 6vw, 40px);
+            margin-top: 10px;
             margin-bottom: 10px;
         }
 
-        /* Velká tabule, kde se zobrazuje slovo TATA */
-        #word-display {
-            font-size: 90px;
+        /* Tlačítko pro zapnutí/vypnutí zvuku */
+        .sound-toggle {
+            font-size: clamp(16px, 3.5vw, 22px);
+            background-color: #4caf50;
+            color: white;
+            border: none;
+            border-radius: 20px;
+            padding: 8px 20px;
+            cursor: pointer;
             font-weight: bold;
-            min-height: 130px;
+            font-family: 'Comic Sans MS', sans-serif;
+            margin-bottom: 10px;
+            box-shadow: 0 clamp(3px, 0.8vw, 5px) 0 #2e7d32;
+            transition: transform 0.1s, box-shadow 0.1s, background-color 0.2s;
+        }
+
+        .sound-toggle:active {
+            transform: translateY(clamp(3px, 0.8vw, 5px));
+            box-shadow: 0 0 0 #2e7d32;
+        }
+
+        .sound-toggle.muted {
+            background-color: #757575;
+            box-shadow: 0 clamp(3px, 0.8vw, 5px) 0 #424242;
+        }
+
+        /* Velká tabule, kde se zobrazuje slovo */
+        #word-display {
+            font-weight: bold;
+            min-height: clamp(90px, 18vw, 150px);
             background-color: white;
-            border: 8px dashed #ffb300; /* Veselý žlutý rámeček */
-            border-radius: 30px;
-            margin: 20px auto;
-            width: 90%;
+            border: clamp(4px, 1vw, 8px) dashed #ffb300; /* Veselý žlutý rámeček */
+            border-radius: 25px;
+            margin: 10px auto 20px;
+            width: 95%;
             max-width: 800px;
             display: flex;
             justify-content: center;
             align-items: center;
-            letter-spacing: 15px;
+            text-align: center;
             color: #333;
             box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+            padding: 10px 20px;
+            word-break: break-word;
+            overflow-wrap: break-word;
+            overflow: hidden; /* Zaručí, že text nepřeteče ven z okna */
+            line-height: 1.2;
+            transition: font-size 0.2s ease, letter-spacing 0.2s ease;
+            cursor: pointer;
+        }
+
+        /* Dynamické zmenšování písma a mezer podle délky textu */
+        #word-display[data-length-group="short"], #word-display:not([data-length-group]) {
+            font-size: clamp(36px, 9vw, 85px);
+            letter-spacing: clamp(6px, 2vw, 15px);
+        }
+
+        #word-display[data-length-group="medium"] {
+            font-size: clamp(28px, 6.5vw, 60px);
+            letter-spacing: clamp(4px, 1.2vw, 10px);
+        }
+
+        #word-display[data-length-group="long"] {
+            font-size: clamp(22px, 5vw, 42px);
+            letter-spacing: clamp(2px, 0.8vw, 6px);
+        }
+
+        #word-display[data-length-group="very-long"] {
+            font-size: clamp(18px, 4vw, 32px);
+            letter-spacing: clamp(1px, 0.4vw, 3px);
         }
 
         /* Kontejner pro všechna písmenka */
@@ -45,52 +110,99 @@
             display: flex;
             flex-wrap: wrap;
             justify-content: center;
-            gap: 15px;
+            gap: clamp(8px, 2vw, 15px);
             max-width: 900px;
-            margin: 30px auto;
+            width: 100%;
+            margin: 15px auto;
+            padding: 0 5px;
         }
 
         /* Vzhled jednotlivých tlačítek (kostek) */
         .key {
-            font-size: 45px;
+            font-size: clamp(22px, 5.5vw, 45px);
             font-family: 'Comic Sans MS', 'Arial Rounded MT Bold', sans-serif;
             font-weight: bold;
-            width: 80px;
-            height: 80px;
-            border-radius: 20px;
+            width: clamp(48px, 12vw, 80px);
+            height: clamp(48px, 12vw, 80px);
+            border-radius: clamp(12px, 3vw, 20px);
             border: none;
             cursor: pointer;
             color: white;
-            transition: all 0.1s;
+            transition: transform 0.1s, box-shadow 0.1s;
             text-transform: uppercase;
             /* Efekt 3D tlačítka */
-            box-shadow: 0 10px 0 rgba(0,0,0,0.2);
+            box-shadow: 0 clamp(4px, 1vw, 10px) 0 rgba(0,0,0,0.2);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
         }
 
         /* Efekt zamáčknutí kostky při kliknutí */
         .key:active {
-            transform: translateY(10px);
+            transform: translateY(clamp(4px, 1vw, 10px));
             box-shadow: 0 0 0 rgba(0,0,0,0.2);
         }
 
-        /* Velké tlačítko pro smazání slova */
-        #clear-btn {
-            font-size: 35px;
-            margin-top: 20px;
-            padding: 15px 50px;
-            background-color: #ff5252;
+        /* Kontejner pro akční tlačítka dole */
+        .action-buttons {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 15px;
+            margin-top: 15px;
+            width: 100%;
+            max-width: 800px;
+        }
+
+        /* Tlačítka pro mazání slova nebo znaku */
+        .action-btn {
+            font-size: clamp(18px, 4.5vw, 30px);
+            padding: clamp(10px, 2vw, 15px) clamp(20px, 4vw, 35px);
             color: white;
             border: none;
             border-radius: 30px;
-            box-shadow: 0 10px 0 #d50000;
             cursor: pointer;
             font-weight: bold;
             font-family: 'Comic Sans MS', sans-serif;
+            transition: transform 0.1s, box-shadow 0.1s;
+        }
+
+        /* Tlačítko pro vymazání celé tabule */
+        #clear-btn {
+            background-color: #ff5252; /* Červená */
+            box-shadow: 0 clamp(4px, 1vw, 8px) 0 #d50000;
         }
 
         #clear-btn:active {
-            transform: translateY(10px);
+            transform: translateY(clamp(4px, 1vw, 8px));
             box-shadow: 0 0 0 #d50000;
+        }
+
+        /* Tlačítko pro umazání jednoho písmena */
+        #delete-btn {
+            background-color: #ff9800; /* Veselá oranžová */
+            box-shadow: 0 clamp(4px, 1vw, 8px) 0 #e65100;
+        }
+
+        #delete-btn:active {
+            transform: translateY(clamp(4px, 1vw, 8px));
+            box-shadow: 0 0 0 #e65100;
+        }
+
+        /* Úpravy pro velmi malé obrazovky */
+        @media (max-width: 480px) {
+            body {
+                padding: 10px 5px;
+            }
+
+            #word-display {
+                border-radius: 18px;
+            }
+
+            .action-buttons {
+                gap: 10px;
+            }
         }
     </style>
 </head>
@@ -98,18 +210,55 @@
 
     <h1>Napiš slovo, Beníku! 🎈</h1>
 
-    <!-- Zde se ukáže slovo -->
-    <div id="word-display"></div>
+    <!-- Tlačítko pro vypnutí / zapnutí ozvučení -->
+    <button id="sound-btn" class="sound-toggle" onclick="toggleSound()">🔊 Zvuk: ZAP</button>
+
+    <!-- Zde se ukáže slovo (kliknutí přečte celé slovo) -->
+    <div id="word-display" onclick="speakWord()" title="Klikni pro přečtení slova"></div>
 
     <!-- Zde se vygenerují písmenka -->
     <div id="keyboard"></div>
 
-    <!-- Tlačítko pro vymazání tabule -->
-    <button id="clear-btn" onclick="clearWord()">Smazat 🧹</button>
+    <!-- Ovládací tlačítka pro mazání -->
+    <div class="action-buttons">
+        <button id="clear-btn" class="action-btn" onclick="clearWord()">Smazat vše 🧹</button>
+        <button id="delete-btn" class="action-btn" onclick="deleteLastLetter()">Umazat ⌫</button>
+    </div>
 
     <script>
         // Česká abeceda (bez diakritiky, velká písmena)
         const alphabet = ['A','B','C','D','E','F','G','H','I','J','K','L','M','N','O','P','Q','R','S','T','U','V','W','X','Y','Z'];
+
+        // Přesná fonetická výslovnost písmen v češtině pro Web Speech API
+        // Výslovnost pro V ('Vé'), W ('Dvojité vé') a P ('Pé') je jasně definována, aby nezněla jako T ('Té')
+        const letterPronunciations = {
+            'A': 'A',
+            'B': 'Bé',
+            'C': 'Cé',
+            'D': 'Dé',
+            'E': 'E',
+            'F': 'Ef',
+            'G': 'Gé',
+            'H': 'Há',
+            'I': 'I',
+            'J': 'Jé',
+            'K': 'Ká',
+            'L': 'El',
+            'M': 'Em',
+            'N': 'En',
+            'O': 'O',
+            'P': 'Pé',
+            'Q': 'Kvé',
+            'R': 'Er',
+            'S': 'Es',
+            'T': 'Té',
+            'U': 'U',
+            'V': 'Vé',
+            'W': 'Dvojité vé',
+            'X': 'Iks',
+            'Y': 'Ypsilon',
+            'Z': 'Zet'
+        };
 
         // Veselé barvy pro kostky s písmenky
         const colors = [
@@ -123,7 +272,85 @@
 
         const keyboard = document.getElementById("keyboard");
         const display = document.getElementById("word-display");
+        const soundBtn = document.getElementById("sound-btn");
         let currentWord = "";
+        let soundEnabled = true;
+        let czechVoice = null;
+
+        // Načtení české hlasové syntézy z prohlížeče
+        function loadVoices() {
+            if ('speechSynthesis' in window) {
+                const voices = window.speechSynthesis.getVoices();
+                czechVoice = voices.find(v => v.lang.startsWith('cs') || v.lang.startsWith('CS')) || null;
+            }
+        }
+
+        if ('speechSynthesis' in window) {
+            loadVoices();
+            window.speechSynthesis.onvoiceschanged = loadVoices;
+        }
+
+        // Přepínání ozvučení
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            if (soundEnabled) {
+                soundBtn.innerText = "🔊 Zvuk: ZAP";
+                soundBtn.classList.remove("muted");
+                speakText("Zvuk zapnut");
+            } else {
+                soundBtn.innerText = "🔇 Zvuk: VYP";
+                soundBtn.classList.add("muted");
+                if ('speechSynthesis' in window) {
+                    window.speechSynthesis.cancel();
+                }
+            }
+        }
+
+        // Hlasový výstup textu
+        function speakText(text) {
+            if (!soundEnabled || !('speechSynthesis' in window)) return;
+
+            window.speechSynthesis.cancel(); // Okamžitě zastaví předchozí zvuk pro rychlou odezvu
+
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.lang = 'cs-CZ';
+            if (czechVoice) {
+                utterance.voice = czechVoice;
+            }
+            utterance.rate = 0.85; // Mírně pomalejší srozumitelné tempo pro děti
+            utterance.pitch = 1.0;
+
+            window.speechSynthesis.speak(utterance);
+        }
+
+        // Vyslovení vybraného písmenka
+        function speakLetter(letter) {
+            const phonetic = letterPronunciations[letter] || letter;
+            speakText(phonetic);
+        }
+
+        // Vyslovení celého slova
+        function speakWord() {
+            if (currentWord.length > 0) {
+                speakText(currentWord.toLowerCase());
+            }
+        }
+
+        // Funkce pro aktualizaci zobrazení s dynamickým škálováním písma
+        function updateDisplay() {
+            display.innerText = currentWord;
+            const len = currentWord.length;
+
+            if (len <= 5) {
+                display.dataset.lengthGroup = "short";
+            } else if (len <= 10) {
+                display.dataset.lengthGroup = "medium";
+            } else if (len <= 16) {
+                display.dataset.lengthGroup = "long";
+            } else {
+                display.dataset.lengthGroup = "very-long";
+            }
+        }
 
         // Automatické vytvoření tlačítek pro každé písmeno
         alphabet.forEach((letter, index) => {
@@ -136,20 +363,33 @@
 
             // Co se stane po kliknutí na písmeno
             btn.onclick = () => {
-                // Maximální délka slova, aby se vešlo na obrazovku (např. 12 písmen)
-                if(currentWord.length < 12) {
+                // Maximální délka slova přizpůsobena pro více řádků (až 24 písmen)
+                if(currentWord.length < 24) {
                     currentWord += letter;
-                    display.innerText = currentWord;
+                    updateDisplay();
+                    speakLetter(letter);
                 }
             };
 
             keyboard.appendChild(btn);
         });
 
-        // Funkce pro smazání slova (tlačítko s koštětem)
+        // Funkce pro smazání posledního písmenka (tlačítko Umazat ⌫)
+        function deleteLastLetter() {
+            if (currentWord.length > 0) {
+                currentWord = currentWord.slice(0, -1);
+                updateDisplay();
+                speakText("Umazáno");
+            }
+        }
+
+        // Funkce pro smazání celého slova (tlačítko Smazat vše 🧹)
         function clearWord() {
-            currentWord = "";
-            display.innerText = "";
+            if (currentWord.length > 0) {
+                currentWord = "";
+                updateDisplay();
+                speakText("Smazáno");
+            }
         }
     </script>
 </body>
